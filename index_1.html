@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kelime Defteri</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kelime Defteri">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef3f9">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>">
+<style>
+:root{--paper:#eef3f9;--card:#fff;--ink:#16243a;--mute:#62708a;--line:#d5dfec;--accent:#2a56d6;--accent-ink:#fff;--margin:#d8505c;--ok:#1f8a5b;--bad:#c4402f}
+@media(prefers-color-scheme:dark){:root{--paper:#0f1623;--card:#182233;--ink:#e8eef8;--mute:#8b9ab3;--line:#26344b;--accent:#6c93ff;--accent-ink:#0f1623;--margin:#e6707a;--ok:#4cc38a;--bad:#ff7d6b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.serif{font-family:"New York",Georgia,"Times New Roman",serif}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;max-width:640px;width:100%;margin:0 auto}
+h1{font:600 26px/1.2 "New York",Georgia,serif;margin:4px 0 14px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 0 8px;font:500 12px -apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:20px}
+nav button.on{color:var(--accent)}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.btn{border:0;border-radius:10px;padding:13px 16px;font:600 16px -apple-system,sans-serif;background:var(--accent);color:var(--accent-ink);width:100%}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--line)}
+.btn.sm{width:auto;padding:9px 14px;font-size:14px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.entry{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--margin);border-radius:4px 12px 12px 4px;padding:11px 14px;margin-bottom:9px;display:flex;gap:10px;align-items:flex-start}
+.entry .t{flex:1;min-width:0}
+.entry b{font:600 19px "New York",Georgia,serif}
+.entry .m{margin-top:1px}
+.entry .e{color:var(--mute);font-size:14px;font-style:italic;margin-top:3px}
+.tag{display:inline-block;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.lvl{font-size:12px;color:var(--mute);white-space:nowrap}
+.x{border:0;background:none;color:var(--mute);font-size:20px;padding:0 4px;line-height:1}
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font:600 22px "New York",Georgia,serif}
+.stat small{color:var(--mute);font-size:12px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden;margin:10px 0 14px;padding:0 20px 22px;text-align:center}
+.sc .pb{height:6px;background:var(--line);margin:0 -20px 36px}
+.sc .pb i{display:block;height:100%;background:var(--accent);border-radius:0 3px 3px 0}
+.sc .w{font:700 40px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.sc .ct{display:inline-block;background:var(--line);color:var(--mute);border-radius:999px;padding:6px 18px;font:600 14px -apple-system,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-top:14px}
+.sc hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.rv{display:inline-flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:20px;background:var(--paper);color:var(--mute);padding:14px 28px;font:600 18px -apple-system,sans-serif}
+.rv svg{color:var(--accent)}
+.sc .hint{color:var(--mute);font-size:14px;margin:14px 0 0}
+.sc textarea{min-height:130px;background:var(--paper);border:0;border-radius:18px;padding:16px;resize:none;margin-top:20px;text-align:left}
+.cmp{text-align:left;border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--paper);border-left:3px solid var(--line)}
+.cmp small{display:block;color:var(--mute);font-size:13px;margin-bottom:2px}
+.cmp div{font-size:19px;overflow-wrap:anywhere}
+.cmp.me.ok{border-left-color:var(--ok)}.cmp.me.bad{border-left-color:var(--margin)}.cmp.tr{border-left-color:var(--accent)}
+.verdict{text-align:left;font-size:14px;margin-top:12px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:36px 12px}
+.go{background:var(--ok);color:#fff}.no{background:var(--bad);color:#fff}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.chip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:6px;font:inherit;font-size:14px;color:var(--ink)}
+.chip b{color:var(--accent);margin-right:4px}
+.lk{color:var(--mute);font-size:13px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:20px;font-size:14px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav>
+  <button data-t="list"><span>📖</span>Defter</button>
+  <button data-t="study"><span>🧠</span>Çalış</button>
+  <button data-t="add"><span>✏️</span>Ekle</button>
+  <button data-t="more"><span>⚙️</span>Yedek</button>
+</nav>
+<script>
+const KEY="kelime-defteri-v1", DAYS=[0,1,3,7,21], DAY=864e5;
+const SEED=[
+ {w:"ubiquitous",m:"her yerde bulunan",e:"Smartphones have become ubiquitous.",t:"sıfat"},
+ {w:"mitigate",m:"hafifletmek, azaltmak",e:"Trees help mitigate the effects of climate change.",t:"fiil"},
+ {w:"whereas",m:"oysa, ...-e karşın",e:"Some people like tea, whereas others prefer coffee.",t:"bağlaç"},
+ {w:"substantial",m:"önemli ölçüde, kayda değer",e:"The study found a substantial increase in sales.",t:"sıfat"},
+ {w:"hinder",m:"engellemek, geciktirmek",e:"Heavy rain hindered the rescue work.",t:"fiil"}
+];
+let S, tab="list", q="", sess=null, toastT;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+ if(!S||!Array.isArray(S.words)){S={words:SEED.map(x=>({...x,id:uid(),lvl:0,due:0,added:Date.now()}))};save()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Kaydedilemedi, depolama dolu olabilir")}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(m){clearTimeout(toastT);document.querySelectorAll(".toast").forEach(n=>n.remove());
+ const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),2200)}
+function dueList(){const n=Date.now();return S.words.filter(x=>x.due<=n)}
+function go(t){tab=t;if(t!=="study")sess=null;render()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+function render(){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+ const a=document.getElementById("app");
+ a.innerHTML=({list:vList,study:vStudy,add:vAdd,more:vMore})[tab]();
+ a.scrollTop=0;
+ if(tab==="list"){const i=document.getElementById("q");i.oninput=()=>{q=i.value;const p=i.selectionStart;renderList();}}
+ if(tab==="more")bindMore();
+}
+
+/* Defter */
+function vList(){
+ const known=S.words.filter(x=>x.lvl>=4).length;
+ return `<h1>Kelime defterim</h1>
+ <div class="stats"><div class="stat"><b>${S.words.length}</b><small>kelime</small></div>
+ <div class="stat"><b>${dueList().length}</b><small>bugün tekrar</small></div>
+ <div class="stat"><b>${known}</b><small>öğrenildi</small></div></div>
+ <input id="q" type="search" placeholder="Kelime veya anlam ara" value="${esc(q)}" autocomplete="off">
+ <div id="items" style="margin-top:12px">${itemsHtml()}</div>`;
+}
+function itemsHtml(){
+ const s=q.trim().toLowerCase();
+ const l=S.words.filter(x=>!s||x.w.toLowerCase().includes(s)||x.m.toLowerCase().includes(s)).sort((a,b)=>b.added-a.added);
+ if(!l.length)return `<div class="empty">${S.words.length?"Aramayla eşleşen kelime yok.":"Defter boş. Ekle sekmesinden ilk kelimeni yaz."}</div>`;
+ return l.map(x=>`<div class="entry"><div class="t"><b>${esc(x.w)}</b>${x.t?`<span class="tag">${esc(x.t)}</span>`:""}
+ <div class="m">${esc(x.m)}</div>${x.e?`<div class="e">${esc(x.e)}</div>`:""}<div id="lb-${x.id}"></div></div>
+ <div style="text-align:right"><div class="lvl">${"●".repeat(x.lvl)}${"○".repeat(4-x.lvl)}</div>
+ <button class="x" data-look="${x.id}" aria-label="Sözlükten bak">🔍</button><button class="x" data-del="${x.id}" aria-label="Sil">×</button></div></div>`).join("");
+}
+function renderList(){const el=document.getElementById("items");el.innerHTML=itemsHtml();bindDel()}
+function bindDel(){
+ document.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{
+  const x=S.words.find(y=>y.id===b.dataset.look);if(!x)return;
+  showLookup(document.getElementById("lb-"+x.id),x.w,p=>{x.t=p.t;if(p.ex&&!x.e)x.e=p.ex;save();render();toast("Tür: "+p.t)},false)});
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+ const w=S.words.find(x=>x.id===b.dataset.del);
+ if(w&&confirm(`"${w.w}" silinsin mi?`)){S.words=S.words.filter(x=>x.id!==w.id);save();render()}})}
+const _r=render;render=function(){_r();if(tab==="list")bindDel()};
+
+/* Ekle */
+function vAdd(){return `<h1>Yeni kelime</h1>
+ <label for="w">İngilizce kelime</label><input id="w" autocapitalize="none" autocomplete="off" autocorrect="off">
+ <div style="margin-top:8px"><button class="btn ghost sm" id="look">🔍 Sözlükten bak (tür, örnek, anlam)</button></div><div id="lk"></div>
+ <label for="m">Türkçe anlamı</label><input id="m" autocomplete="off">
+ <label for="e">Örnek cümle (isteğe bağlı)</label><textarea id="e" rows="2"></textarea>
+ <label for="t">Tür (isteğe bağlı)</label>
+ <select id="t"><option value="">Seçme</option><option>isim</option><option>fiil</option><option>sıfat</option><option>zarf</option><option>bağlaç</option><option>edat</option><option>zamir</option><option>ünlem</option><option>deyim</option></select>
+ <div style="margin-top:18px"><button class="btn" id="save">Kelimeyi kaydet</button></div>`}
+document.addEventListener("click",e=>{
+ if(e.target.id!=="save")return;
+ const w=v("w").trim(),m=v("m").trim();
+ if(!w||!m){toast("Kelime ve anlam gerekli");return}
+ if(S.words.some(x=>x.w.toLowerCase()===w.toLowerCase())){toast("Bu kelime zaten defterde");return}
+ S.words.push({id:uid(),w,m,e:v("e").trim(),t:v("t"),lvl:0,due:0,added:Date.now()});
+ save();["w","m","e"].forEach(i=>document.getElementById(i).value="");document.getElementById("w").focus();toast("Kaydedildi")});
+function v(id){return document.getElementById(id).value}
+
+/* Sözlük (internet gerekir) */
+const POS={noun:"isim",verb:"fiil",adjective:"sıfat",adverb:"zarf",conjunction:"bağlaç",preposition:"edat",pronoun:"zamir",interjection:"ünlem",exclamation:"ünlem"};
+async function lookup(word){
+ const out={pos:[],tr:""};
+ try{
+  const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word));
+  if(r.ok){const d=await r.json();const seen={};
+   d.forEach(en=>(en.meanings||[]).forEach(mn=>{
+    const t=POS[mn.partOfSpeech]||mn.partOfSpeech,df=mn.definitions||[];
+    if(!seen[t]){seen[t]=1;out.pos.push({t,def:df[0]?df[0].definition:"",ex:(df.find(x=>x.example)||{}).example||""})}}))}
+ }catch(e){}
+ try{
+  const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|tr");
+  if(r.ok){const d=await r.json();const t=(d.responseData&&d.responseData.translatedText)||"";
+   if(t&&t.toLowerCase()!==word.toLowerCase())out.tr=t}
+ }catch(e){}
+ return out}
+async function showLookup(box,word,pick,showTr=true){
+ box.innerHTML='<div class="lk">Aranıyor…</div>';
+ const o=await lookup(word);
+ if(!showTr)o.tr="";
+ if(!o.pos.length&&!o.tr){box.innerHTML='<div class="lk">Bulunamadı. İnternet bağlantını ve yazımı kontrol et.</div>';return}
+ box.innerHTML=(o.pos.length?`<div class="lk">${o.pos.length>1?"Bu kelime birden fazla türde kullanılır. Birini seç:":"Türü seçmek için dokun:"}</div>`:"")
+  +o.pos.map((p,i)=>`<button class="chip" data-i="${i}"><b>${esc(p.t)}</b>${esc(p.def)}</button>`).join("")
+  +(o.tr?`<button class="chip" data-tr="1"><b>anlam önerisi</b>${esc(o.tr)}</button>`:"");
+ box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>pick(o.pos[b.dataset.i]));
+ const tb=box.querySelector("[data-tr]");if(tb)tb.onclick=()=>pick({tr:o.tr});}
+document.addEventListener("click",e=>{
+ if(e.target.id!=="look")return;
+ const w=v("w").trim();if(!w){toast("Önce kelimeyi yaz");return}
+ showLookup(document.getElementById("lk"),w,p=>{
+  if(p.tr){if(!v("m").trim()){document.getElementById("m").value=p.tr;toast("Anlam dolduruldu")}else toast("Anlam alanı dolu, öneri: "+p.tr);return}
+  document.getElementById("t").value=p.t;
+  if(p.ex&&!v("e").trim())document.getElementById("e").value=p.ex;
+  toast("Tür: "+p.t)})});
+
+/* Çalış */
+function vStudy(){
+ if(!sess){
+  const d=dueList();
+  if(!S.words.length)return `<h1>Çalış</h1><div class="empty">Önce birkaç kelime ekle.</div>`;
+  if(!d.length)return `<h1>Çalış</h1><div class="empty">Bugünlük tekrar bitti.<br>Yarın yeni kartlar gelecek.</div>
+   <button class="btn ghost" onclick="startStudy(true)">Yine de hepsini çalış</button>`;
+  return `<h1>Çalış</h1><div class="stats"><div class="stat"><b>${d.length}</b><small>bugün tekrar</small></div></div>
+   <p style="color:var(--mute)">Önce kelimeyi görürsün, anlamını aklından söyle, sonra kartı çevir.</p>
+   <button class="btn" onclick="startStudy(false)">Başla</button>`;
+ }
+ if(sess.i>=sess.ids.length)return `<h1>Bitti</h1><div class="stats"><div class="stat"><b style="color:var(--ok)">${sess.ok}</b><small>bildim</small></div>
+  <div class="stat"><b style="color:var(--bad)">${sess.no}</b><small>tekrar</small></div></div>
+  <button class="btn" onclick="go('list')">Deftere dön</button>`;
+ const x=S.words.find(y=>y.id===sess.ids[sess.i]);
+ const pct=Math.round(sess.i/sess.ids.length*100);
+ const head=`<div class="pb"><i style="width:${Math.max(pct,4)}%"></i></div><div class="w">${esc(x.w)}</div>${x.t?`<div class="ct">${esc(x.t)}</div>`:""}<hr>`;
+ if(!sess.flip)return `<small style="color:var(--mute)">${sess.i+1} / ${sess.ids.length}</small>
+ <div class="sc" id="card">${head}
+ <button type="button" class="rv"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>Anlamı göster</button>
+ <p class="hint">İstersen karta dokunman yeterli.</p>
+ <textarea id="ans" placeholder="Anlamı..." autocomplete="off" autocapitalize="none">${esc(sess.ans)}</textarea></div>`;
+ const has=sess.ans.trim().length>0, hit=has&&isMatch(sess.ans,x.m);
+ return `<small style="color:var(--mute)">${sess.i+1} / ${sess.ids.length}</small>
+ <div class="sc" id="card">${head}
+ ${has?`<div class="cmp me ${hit?"ok":"bad"}"><small>Senin cevabın</small><div>${esc(sess.ans.trim())}</div></div>`:""}
+ <div class="cmp tr"><small>Doğru anlam</small><div>${esc(x.m)}</div></div>
+ ${has?(hit?`<div class="verdict ok">Doğru cevaba benziyor.</div>`:`<div class="verdict bad">Birebir eşleşmedi. Eş anlamlı yazmış olabilirsin, kendin karar ver.</div>`):""}
+ ${x.e?`<div class="cmp"><small>Örnek</small><div style="font-style:italic;font-size:16px">${esc(x.e)}</div></div>`:""}</div>
+ <div class="row"><button class="btn no" onclick="rate(false)">Bilmedim</button><button class="btn go" onclick="rate(true)">Bildim</button></div>`;
+}
+function norm(s){return String(s).toLocaleLowerCase("tr").replace(/[.!?]/g,"").replace(/\s+/g," ").trim()}
+function alts(m){return m.split(/[,;\/]/).map(norm).filter(Boolean)}
+function isMatch(a,m){const A=alts(a),M=alts(m);
+ return A.some(u=>M.some(x=>x===u||(u.length>=3&&x.length>=3&&(x.includes(u)||u.includes(x)))))}
+function startStudy(all){
+ let l=all?[...S.words]:dueList();
+ for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
+ sess={ids:l.map(x=>x.id),i:0,flip:false,ok:0,no:0,ans:""};render();bindCard()}
+function flip(){if(sess){const t=document.getElementById("ans");if(t)sess.ans=t.value;sess.flip=true;render();bindCard()}}
+function bindCard(){
+ const t=document.getElementById("ans");if(t)t.oninput=()=>{sess.ans=t.value};
+ const c=document.getElementById("card");
+ if(c)c.onclick=e=>{if(!sess.flip&&!e.target.closest("textarea"))flip()}}
+function rate(ok){
+ const x=S.words.find(y=>y.id===sess.ids[sess.i]);
+ x.lvl=ok?Math.min(4,x.lvl+1):0;
+ x.due=Date.now()+DAYS[x.lvl]*DAY;
+ ok?sess.ok++:sess.no++;sess.i++;sess.flip=false;sess.ans="";save();render();bindCard()}
+
+/* Yedek */
+function vMore(){return `<h1>Yedek</h1>
+ <p style="color:var(--mute)">Kelimeler bu telefonun tarayıcısında saklanır. Telefonu değiştirirsen ya da tarayıcı verisini silersen kaybolur, bu yüzden ara sıra yedek al.</p>
+ <button class="btn" id="exp">Yedeği indir (JSON)</button>
+ <div style="margin-top:10px"><button class="btn ghost" id="imp">Yedekten geri yükle</button></div>
+ <input type="file" id="file" accept=".json,application/json" hidden>
+ <div style="margin-top:22px"><button class="btn ghost" id="csv">Toplu kelime ekle (kelime;anlam satırları)</button></div>`}
+function bindMore(){
+ document.getElementById("exp").onclick=()=>{
+  const b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);
+  a.download="kelime-defteri-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+ const f=document.getElementById("file");
+ document.getElementById("imp").onclick=()=>f.click();
+ f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{
+   const d=JSON.parse(r.result);if(!Array.isArray(d.words))throw 0;
+   if(confirm("Mevcut defterin bu yedekle değiştirilsin mi?")){S=d;save();toast("Geri yüklendi");go("list")}
+  }catch(e){toast("Geçersiz yedek dosyası")}};r.readAsText(f.files[0])};
+ document.getElementById("csv").onclick=()=>{
+  const t=prompt("Her satıra: kelime;anlam");if(!t)return;let n=0;
+  t.split("\n").forEach(l=>{const [w,m]=l.split(";").map(s=>s&&s.trim());
+   if(w&&m&&!S.words.some(x=>x.w.toLowerCase()===w.toLowerCase())){S.words.push({id:uid(),w,m,e:"",t:"",lvl:0,due:0,added:Date.now()});n++}});
+  save();toast(n+" kelime eklendi")}}
+
+load();render();
+</script>
+</body>
+</html>
