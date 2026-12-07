@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Kelime Defteri">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef3f9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..600&display=swap" rel="stylesheet">
@@ -300,6 +302,16 @@ function bindMore(){
   save();toast(n+" kelime eklendi")}}
 
 load();render();
+</script>
+<script>
+// PWA: uygulama kabuğunu çevrimdışı kullanım için saklar ve çevrimiçiyken güncel HTML'i alır.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then(reg => reg.update())
+      .catch(err => console.warn("PWA çevrimdışı desteği başlatılamadı:", err));
+  });
+}
 </script>
 </body>
 </html>
