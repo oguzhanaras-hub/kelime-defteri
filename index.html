@@ -76,19 +76,31 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .chip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:6px;font:400 14px "Google Sans Flex",sans-serif;color:var(--ink)}
 .chip b{color:var(--accent);margin-right:4px}
 .lk{color:var(--mute);font-size:13px;margin-top:8px}
+.note{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:8px;color:var(--ink);font:400 15px/1.45 "Google Sans Flex",sans-serif}
+.note b{display:block;font:500 17px/1.35 "Google Sans Flex",sans-serif;overflow-wrap:anywhere}
+.note p{margin:3px 0 4px;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.note small{color:var(--mute);font-size:12px}
+.nbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ntitle,.nbody{background:none;border:0;border-radius:0;padding:8px 0}
+.ntitle{font:500 22px/1.3 "Google Sans Flex",sans-serif}
+.nbody{min-height:55vh;resize:none;line-height:1.65}
+.ntitle:focus,.nbody:focus{outline:none}
+.bk{display:flex;gap:12px;align-items:center;background:var(--accent-soft);border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:14px;line-height:1.4}
+.bk .btn{flex:none}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:20px;font-size:14px}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <nav>
-  <button data-t="list"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Defter</button>
+  <button data-t="list"><svg viewBox="0 0 24 24"><path d="M12 7C10 5.5 7.3 5 4.5 5.3v12.4c2.8-.3 5.5.2 7.5 1.7 2-1.5 4.7-2 7.5-1.7V5.3C16.7 5 14 5.5 12 7z"/><path d="M12 7v12.4"/></svg>Kelime</button>
+  <button data-t="notes"><svg viewBox="0 0 24 24"><path d="M6 4.5h9.5L19 8v11.5H6z"/><path d="M15.5 4.5V8H19"/><path d="M9 12.5h7M9 16h5"/></svg>Defter</button>
   <button data-t="study"><svg viewBox="0 0 24 24"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9z"/><path d="m18.5 15 .9 2.6L22 18.5l-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>Çalış</button>
   <button data-t="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ekle</button>
   <button data-t="more"><svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Yedek</button>
 </nav>
 <script>
-const APP_VERSION="1.1.0"; // her güncellemede bir artırılır
+const APP_VERSION="1.2.0"; // her güncellemede bir artırılır
 const KEY="kelime-defteri-v1", DAYS=[0,1,3,7,21], DAY=864e5;
 const SEED=[
  {w:"ubiquitous",m:"her yerde bulunan",e:"Smartphones have become ubiquitous.",t:"sıfat"},
@@ -99,23 +111,28 @@ const SEED=[
 ];
 let S, tab="list", q="", category="hepsi", expandedWord=null, sess=null, toastT;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
- if(!S||!Array.isArray(S.words)){S={words:SEED.map(x=>({...x,id:uid(),lvl:0,due:0,added:Date.now()}))};save()}}
+ if(!S||!Array.isArray(S.words)){S={words:SEED.map(x=>({...x,id:uid(),lvl:0,due:0,added:Date.now()}))};save()}
+ if(!Array.isArray(S.notes))S.notes=[]}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Kaydedilemedi, depolama dolu olabilir")}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(m){clearTimeout(toastT);document.querySelectorAll(".toast").forEach(n=>n.remove());
  const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),2200)}
 function dueList(){const n=Date.now();return S.words.filter(x=>x.due<=n)}
-function go(t){tab=t;if(t!=="study")sess=null;render()}
+function go(t){
+ if(t==="notes"&&tab==="notes")noteId=null;
+ if(tab==="notes"&&t!=="notes"){const n=S.notes.find(x=>x.id===noteId);if(n&&!n.t.trim()&&!n.b.trim()){S.notes=S.notes.filter(x=>x!==n);save();noteId=null}}
+ tab=t;if(t!=="study")sess=null;render()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 function render(){
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
  const a=document.getElementById("app");
- a.innerHTML=({list:vList,study:vStudy,add:vAdd,more:vMore})[tab]();
+ a.innerHTML=({list:vList,notes:vNotes,study:vStudy,add:vAdd,more:vMore})[tab]();
  a.scrollTop=0;
  if(tab==="list"){const i=document.getElementById("q");i.oninput=()=>{q=i.value;renderList();const n=document.getElementById("q");n.focus();n.setSelectionRange(q.length,q.length);}}
  if(tab==="more")bindMore();
+ if(tab==="notes")bindNotes();
 }
 
 /* Defter */
@@ -132,7 +149,7 @@ const CATS=[
  ["deyim","Deyimler","deyim"]
 ];
 function vList(){
- return `<h1>Kelime defterim</h1>
+ return `<h1>Kelimelerim</h1>${bkBanner()}
  <div class="categories">${CATS.map(c=>`<button class="category ${category===c[0]?"on":""}" data-cat="${c[0]}">${c[1]}</button>`).join("")}</div>
  <input id="q" type="search" placeholder="Kelime veya anlam ara" value="${esc(q)}" autocomplete="off">
  <div id="items" style="margin-top:12px">${itemsHtml()}</div>`;
@@ -280,29 +297,75 @@ function rate(ok){
 
 /* Yedek */
 function vMore(){return `<h1>Yedek</h1>
- <p style="color:var(--mute)">Kelimeler bu telefonun tarayıcısında saklanır. Telefonu değiştirirsen ya da tarayıcı verisini silersen kaybolur, bu yüzden ara sıra yedek al.</p>
- <button class="btn" id="exp">Yedeği indir (JSON)</button>
+ <p style="color:var(--mute)">Kelimeler ve notlar bu telefonda saklanır. Ana ekrandaki uygulamayı silersen ya da telefonu değiştirirsen hepsi silinir. Yedeği <b>Dosyalara</b> (iCloud Drive) kaydedersen geri getirebilirsin.</p>
+ <button class="btn" id="exp">Yedeği Dosyalara kaydet</button>
  <div style="margin-top:10px"><button class="btn ghost" id="imp">Yedekten geri yükle</button></div>
  <input type="file" id="file" accept=".json,application/json" hidden>
  <div style="margin-top:22px"><button class="btn ghost" id="csv">Toplu kelime ekle (kelime;anlam satırları)</button></div>
  <div style="margin-top:30px;padding-top:18px;border-top:1px solid var(--line)"><p style="color:var(--mute);margin:0 0 10px">Sürüm ${APP_VERSION}</p><button class="btn ghost" id="upd">Güncellemeleri kontrol et</button><div id="updmsg" class="lk"></div></div>`}
 function bindMore(){
  document.getElementById("upd").onclick=checkUpdate;
- document.getElementById("exp").onclick=()=>{
-  const b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(b);
-  a.download="kelime-defteri-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+ document.getElementById("exp").onclick=()=>doBackup();
  const f=document.getElementById("file");
  document.getElementById("imp").onclick=()=>f.click();
  f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{
    const d=JSON.parse(r.result);if(!Array.isArray(d.words))throw 0;
-   if(confirm("Mevcut defterin bu yedekle değiştirilsin mi?")){S=d;save();toast("Geri yüklendi");go("list")}
+   if(confirm("Mevcut defterin bu yedekle değiştirilsin mi?")){d.notes=Array.isArray(d.notes)?d.notes:[];d.lastBackup=Date.now();d.backupItems=d.words.length+d.notes.length;S=d;save();toast("Geri yüklendi");go("list")}
   }catch(e){toast("Geçersiz yedek dosyası")}};r.readAsText(f.files[0])};
  document.getElementById("csv").onclick=()=>{
   const t=prompt("Her satıra: kelime;anlam");if(!t)return;let n=0;
   t.split("\n").forEach(l=>{const [w,m]=l.split(";").map(s=>s&&s.trim());
    if(w&&m&&!S.words.some(x=>x.w.toLowerCase()===w.toLowerCase())){S.words.push({id:uid(),w,m,e:"",t:"",lvl:0,due:0,added:Date.now()});n++}});
   save();toast(n+" kelime eklendi")}}
+
+/* Defter (notlar) */
+let noteId=null;
+function noteTitle(n){return n.t.trim()||n.b.trim().split("\n")[0].slice(0,60)||"Başlıksız not"}
+function vNotes(){
+ if(noteId){const n=S.notes.find(x=>x.id===noteId);
+  if(n)return `<div class="nbar"><button class="btn ghost sm" id="nback">← Notlar</button><button class="x" id="ndel" aria-label="Notu sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>
+ <input class="ntitle" id="ntitle" placeholder="Başlık" value="${esc(n.t)}" autocomplete="off">
+ <textarea class="nbody" id="nbody" placeholder="Notunu buraya yaz...">${esc(n.b)}</textarea>`;
+  noteId=null}
+ const l=[...S.notes].sort((a,b)=>b.u-a.u);
+ return `<h1>Defter</h1>${bkBanner()}<button class="btn" id="nnew">Yeni not</button>
+ <div style="margin-top:14px">${l.length?l.map(n=>{
+  const pv=n.t.trim()?n.b.trim():n.b.trim().split("\n").slice(1).join("\n").trim();
+  const d=new Date(n.u).toLocaleDateString("tr-TR",{day:"numeric",month:"long"});
+  return `<button class="note" data-n="${n.id}"><b>${esc(noteTitle(n))}</b>${pv?`<p>${esc(pv)}</p>`:""}<small>${d}</small></button>`}).join(""):
+  `<div class="empty">Henüz not yok.<br>Çalışma notlarını, gramer kurallarını ya da aklına gelenleri buraya yaz.</div>`}</div>`}
+function bindNotes(){
+ const g=id=>document.getElementById(id);
+ if(g("nnew"))g("nnew").onclick=()=>{const t=Date.now(),n={id:uid(),t:"",b:"",c:t,u:t};S.notes.unshift(n);save();noteId=n.id;render();g("ntitle").focus()};
+ document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{noteId=b.dataset.n;render()});
+ const n=noteId&&S.notes.find(x=>x.id===noteId);
+ if(n){
+  const touch=()=>{n.u=Date.now();save()};
+  g("ntitle").oninput=e=>{n.t=e.target.value;touch()};
+  g("nbody").oninput=e=>{n.b=e.target.value;touch()};
+  g("nback").onclick=()=>{if(!n.t.trim()&&!n.b.trim()){S.notes=S.notes.filter(x=>x!==n);save()}noteId=null;render()};
+  g("ndel").onclick=()=>{if(confirm("Bu not silinsin mi?")){S.notes=S.notes.filter(x=>x!==n);noteId=null;save();render()}};
+ }
+}
+
+/* Yedek hatırlatması */
+function bkBanner(){
+ const items=S.words.length+S.notes.length,base=S.backupItems??5,n=items-base;
+ if(n<5)return"";
+ return `<div class="bk"><span>Son yedekten beri ${n} yeni kayıt eklendi. Uygulamayı silersen kaybolur.</span><button class="btn sm" id="bkbtn">Yedekle</button></div>`}
+function markBackup(){S.lastBackup=Date.now();S.backupItems=S.words.length+S.notes.length;save()}
+async function doBackup(){
+ const name="kelime-defteri-"+new Date().toISOString().slice(0,10)+".json";
+ const file=new File([JSON.stringify(S,null,1)],name,{type:"application/json"});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"Kelime Defteri yedeği"});
+   markBackup();toast("Yedek kaydedildi");return true}
+ }catch(e){if(e&&e.name==="AbortError")return false}
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();
+ markBackup();toast("Yedek indirildi");return true}
+document.addEventListener("click",e=>{if(e.target.closest("#bkbtn"))doBackup().then(ok=>{if(ok)render()})});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
 async function checkUpdate(){
  const m=document.getElementById("updmsg");m.textContent="Kontrol ediliyor…";
