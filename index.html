@@ -87,7 +87,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .ntitle:focus,.nbody:focus{outline:none}
 .bk{display:flex;gap:12px;align-items:center;background:var(--accent-soft);border-radius:12px;padding:11px 13px;margin-bottom:14px;font-size:14px;line-height:1.4}
 .bk .btn{flex:none}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:20px;font-size:14px}
+.auth-wrap{max-width:430px;margin:7vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}.auth-wrap h1{margin-bottom:8px}.auth-sub{color:var(--mute);font-size:14px;margin:0 0 18px}.auth-link{border:0;background:none;color:var(--accent);padding:12px 4px;font:500 14px "Google Sans Flex",sans-serif}.auth-error{color:var(--bad);font-size:13px;min-height:20px;margin:8px 0}.recovery{background:var(--accent-soft);padding:14px;border-radius:12px;overflow-wrap:anywhere;font-weight:600;letter-spacing:.04em}.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:20px;font-size:14px}
 </style>
 </head>
 <body>
@@ -99,8 +99,12 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
   <button data-t="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ekle</button>
   <button data-t="more"><svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Yedek</button>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const APP_VERSION="1.2.0"; // her güncellemede bir artırılır
+const SUPABASE_URL="https://gtjpxrkwbafsivfbjaui.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_JZNVaSoh_cIQwyCL0L2j-w_TcBViKVG";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const APP_VERSION="1.3.0"; // her güncellemede bir artırılır
 const KEY="kelime-defteri-v1", DAYS=[0,1,3,7,21], DAY=864e5;
 const SEED=[
  {w:"ubiquitous",m:"her yerde bulunan",e:"Smartphones have become ubiquitous.",t:"sıfat"},
@@ -111,10 +115,29 @@ const SEED=[
 ];
 let S, tab="list", q="", category="hepsi", expandedWord=null, sess=null, toastT;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
- if(!S||!Array.isArray(S.words)){S={words:SEED.map(x=>({...x,id:uid(),lvl:0,due:0,added:Date.now()}))};save()}
+ if(!S||!Array.isArray(S.words))S={words:[],notes:[]};
  if(!Array.isArray(S.notes))S.notes=[]}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Kaydedilemedi, depolama dolu olabilir")}}
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+let currentUser=null,activeListId=null,cloudReady=false,syncTimer=null,syncBusy=false,syncAgain=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Yerel kayıt alanı dolu olabilir")}
+ if(cloudReady){clearTimeout(syncTimer);syncTimer=setTimeout(syncCloud,650)}}
+function uid(){return crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}))}
+function isUuid(x){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(x||''))}
+async function syncCloud(){if(!cloudReady||!activeListId)return;if(syncBusy){syncAgain=true;return}syncBusy=true;
+ try{
+  S.words.forEach(w=>{if(!isUuid(w.id))w.id=uid()});
+  S.notes.forEach(n=>{if(!isUuid(n.id))n.id=uid()});
+  const wordRows=S.words.map(w=>({id:w.id,list_id:activeListId,english:w.w,turkish:w.m,pronunciation:null,example_sentence:w.e||null,category:w.t||null,notes:null,review_level:Number(w.lvl)||0,due_at:w.due?new Date(w.due).toISOString():null,added_at:new Date(w.added||Date.now()).toISOString(),updated_at:new Date().toISOString()}));
+  if(wordRows.length){const {error}=await sb.from('words').upsert(wordRows,{onConflict:'id'});if(error)throw error}
+  const {data:existingWords,error:we}=await sb.from('words').select('id').eq('list_id',activeListId);if(we)throw we;
+  const keepW=new Set(S.words.map(w=>w.id));for(const row of existingWords||[])if(!keepW.has(row.id)){const {error}=await sb.from('words').delete().eq('id',row.id);if(error)throw error}
+  const noteRows=S.notes.map(n=>({id:n.id,user_id:currentUser.id,title:n.t||'',body:n.b||'',category:null,created_at:new Date(n.c||Date.now()).toISOString(),updated_at:new Date(n.u||Date.now()).toISOString()}));
+  if(noteRows.length){const {error}=await sb.from('notes').upsert(noteRows,{onConflict:'id'});if(error)throw error}
+  const {data:existingNotes,error:ne}=await sb.from('notes').select('id').eq('user_id',currentUser.id);if(ne)throw ne;
+  const keepN=new Set(S.notes.map(n=>n.id));for(const row of existingNotes||[])if(!keepN.has(row.id)){const {error}=await sb.from('notes').delete().eq('id',row.id);if(error)throw error}
+  localStorage.setItem(KEY,JSON.stringify(S));
+ }catch(e){console.error('Bulut eşitleme hatası:',e);toast('Buluta kaydedilemedi: '+(e.message||'Bağlantıyı kontrol et'))}
+ finally{syncBusy=false;if(syncAgain){syncAgain=false;syncCloud()}}
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(m){clearTimeout(toastT);document.querySelectorAll(".toast").forEach(n=>n.remove());
  const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),2200)}
@@ -126,8 +149,10 @@ function go(t){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 function render(){
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
  const a=document.getElementById("app");
+ if(!currentUser){document.querySelector("nav").style.display="none";a.innerHTML=authHtml();bindAuth();return}
+ document.querySelector("nav").style.display="flex";
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
  a.innerHTML=({list:vList,notes:vNotes,study:vStudy,add:vAdd,more:vMore})[tab]();
  a.scrollTop=0;
  if(tab==="list"){const i=document.getElementById("q");i.oninput=()=>{q=i.value;renderList();const n=document.getElementById("q");n.focus();n.setSelectionRange(q.length,q.length);}}
@@ -297,13 +322,14 @@ function rate(ok){
 
 /* Yedek */
 function vMore(){return `<h1>Yedek</h1>
- <p style="color:var(--mute)">Kelimeler ve notlar bu telefonda saklanır. Ana ekrandaki uygulamayı silersen ya da telefonu değiştirirsen hepsi silinir. Yedeği <b>Dosyalara</b> (iCloud Drive) kaydedersen geri getirebilirsin.</p>
+ <p style="color:var(--mute)">Kelimelerin ve notların hesabına bağlı olarak Supabase bulutunda saklanır. Aynı hesapla başka cihazdan giriş yaparak erişebilirsin. Ek güvence için JSON yedeği de alabilirsin.</p><div class="bk"><span>Hesap: <b>${esc(currentUser?.user_metadata?.username||currentUser?.email||'')}</b></span><button class="btn sm" id="logout">Çıkış</button></div>
  <button class="btn" id="exp">Yedeği Dosyalara kaydet</button>
  <div style="margin-top:10px"><button class="btn ghost" id="imp">Yedekten geri yükle</button></div>
  <input type="file" id="file" accept=".json,application/json" hidden>
  <div style="margin-top:22px"><button class="btn ghost" id="csv">Toplu kelime ekle (kelime;anlam satırları)</button></div>
  <div style="margin-top:30px;padding-top:18px;border-top:1px solid var(--line)"><p style="color:var(--mute);margin:0 0 10px">Sürüm ${APP_VERSION}</p><button class="btn ghost" id="upd">Güncellemeleri kontrol et</button><div id="updmsg" class="lk"></div></div>`}
 function bindMore(){
+ const lo=document.getElementById("logout");if(lo)lo.onclick=async()=>{await sb.auth.signOut();currentUser=null;activeListId=null;cloudReady=false;S={words:[],notes:[]};render()};
  document.getElementById("upd").onclick=checkUpdate;
  document.getElementById("exp").onclick=()=>doBackup();
  const f=document.getElementById("file");
@@ -381,7 +407,31 @@ async function checkUpdate(){
  }catch(e){m.textContent="Kontrol edilemedi. İnternet bağlantını kontrol et."}
 }
 
-load();render();
+function authHtml(){return `<div class="auth-wrap"><h1 id="auth-title">Kelime Defteri</h1><p class="auth-sub" id="auth-desc">Kelime defterine erişmek için giriş yap.</p><div id="auth-fields"><label>Kullanıcı adı</label><input id="au" autocomplete="username" autocapitalize="none"><label>Şifre</label><input id="ap" type="password" autocomplete="current-password"></div><div class="auth-error" id="auth-error"></div><button class="btn" id="auth-submit">Giriş yap</button><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><button class="auth-link" id="auth-register">Yeni hesap oluştur</button><button class="auth-link" id="auth-reset">Şifremi unuttum</button></div></div>`}
+let authMode='login';
+function setAuthMode(mode){authMode=mode;const title=document.getElementById('auth-title'),desc=document.getElementById('auth-desc'),fields=document.getElementById('auth-fields'),submit=document.getElementById('auth-submit'),reg=document.getElementById('auth-register'),reset=document.getElementById('auth-reset');
+ if(mode==='login'){title.textContent='Kelime Defteri';desc.textContent='Kelime defterine erişmek için giriş yap.';fields.innerHTML='<label>Kullanıcı adı</label><input id="au" autocomplete="username" autocapitalize="none"><label>Şifre</label><input id="ap" type="password" autocomplete="current-password">';submit.textContent='Giriş yap';reg.style.display='';reset.style.display=''}
+ if(mode==='register'){title.textContent='Yeni hesap';desc.textContent='Kullanıcı adını ve en az 8 karakterli şifreni belirle.';fields.innerHTML='<label>Kullanıcı adı (3–24 karakter, İngilizce harf/rakam/_)</label><input id="au" autocomplete="username" autocapitalize="none"><label>Şifre</label><input id="ap" type="password" autocomplete="new-password">';submit.textContent='Hesap oluştur';reg.style.display='none';reset.style.display=''}
+ if(mode==='reset'){title.textContent='Şifre yenile';desc.textContent='Kullanıcı adını, kayıt sırasında verilen kurtarma kodunu ve yeni şifreni gir.';fields.innerHTML='<label>Kullanıcı adı</label><input id="au" autocapitalize="none"><label>Kurtarma kodu</label><input id="ar" autocomplete="off"><label>Yeni şifre</label><input id="ap" type="password" autocomplete="new-password">';submit.textContent='Şifreyi yenile';reg.style.display='';reset.style.display='none'}
+ document.getElementById('auth-error').textContent='';}
+function bindAuth(){document.getElementById('auth-register').onclick=()=>setAuthMode('register');document.getElementById('auth-reset').onclick=()=>setAuthMode('reset');document.getElementById('auth-submit').onclick=submitAuth;}
+async function submitAuth(){const btn=document.getElementById('auth-submit'),err=document.getElementById('auth-error'),username=(document.getElementById('au')?.value||'').trim().toLowerCase(),password=document.getElementById('ap')?.value||'';err.textContent='';btn.disabled=true;btn.textContent='İşleniyor…';
+ try{let body={action:authMode==='reset'?'reset_password':authMode,username,password};if(authMode==='reset'){body.new_password=password;body.recovery_code=document.getElementById('ar').value.trim();}
+  const {data,error}=await sb.functions.invoke('account-auth',{body});if(error)throw new Error(error.message||'İstek başarısız');if(data?.error)throw new Error(data.error);
+  if(authMode==='register'){const code=data.recovery_code;if(!code)throw new Error('Hesap oluşturuldu ancak kurtarma kodu alınamadı. Giriş yapmayı dene.');document.getElementById('app').innerHTML=`<div class="auth-wrap"><h1>Hesabın oluşturuldu</h1><p class="auth-sub">Bu kurtarma kodunu güvenli bir yere kaydet. Şifreni unutursan gerekecek. Bu kod tekrar gösterilemeyebilir.</p><div class="recovery" id="recovery-code">${esc(code)}</div><button class="btn" id="copy-recovery" style="margin-top:14px">Kodu kopyala</button><button class="btn ghost" id="continue-login" style="margin-top:8px">Giriş ekranına dön</button></div>`;document.getElementById('copy-recovery').onclick=()=>{navigator.clipboard?.writeText(code);toast('Kurtarma kodu kopyalandı')};document.getElementById('continue-login').onclick=()=>{setAuthMode('login');render()};return}
+  if(authMode==='reset'){const code=data.recovery_code;document.getElementById('app').innerHTML=`<div class="auth-wrap"><h1>Şifren yenilendi</h1><p class="auth-sub">Yeni kurtarma kodunu güvenli bir yere kaydet. Önceki kod artık geçerli değil.</p><div class="recovery">${esc(code||'Kod alınamadı')}</div><button class="btn" id="copy-recovery" style="margin-top:14px">Kodu kopyala</button><button class="btn ghost" id="continue-login" style="margin-top:8px">Giriş ekranına dön</button></div>`;document.getElementById('copy-recovery').onclick=()=>{if(code)navigator.clipboard?.writeText(code);toast('Kurtarma kodu kopyalandı')};document.getElementById('continue-login').onclick=()=>{setAuthMode('login');render()};return}
+  if(!data?.access_token||!data?.refresh_token)throw new Error('Giriş yanıtında oturum bilgisi bulunamadı.');const {error:se}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(se)throw se;await afterLogin();
+ }catch(e){err.textContent=e.message||'İşlem başarısız oldu'}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Giriş yap':authMode==='register'?'Hesap oluştur':'Şifreyi yenile'}}
+async function afterLogin(){const {data:{user},error:ue}=await sb.auth.getUser();if(ue||!user)throw ue||new Error('Kullanıcı oturumu alınamadı');currentUser=user;
+ const {data:lists,error:le}=await sb.from('word_lists').select('*').order('created_at',{ascending:true});if(le)throw le;let list=(lists||[]).find(x=>x.owner_id===user.id)|| (lists||[])[0];
+ if(!list){const {data:newList,error:ce}=await sb.from('word_lists').insert({owner_id:user.id,title:'Kelimelerim'}).select().single();if(ce)throw ce;list=newList}activeListId=list.id;
+ const [{data:cloudWords,error:we},{data:cloudNotes,error:ne}]=await Promise.all([sb.from('words').select('*').eq('list_id',activeListId),sb.from('notes').select('*').eq('user_id',user.id)]);if(we)throw we;if(ne)throw ne;
+ let local=null;try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){};
+ if(!(cloudWords||[]).length&&!(cloudNotes||[]).length&&local&&(local.words?.length||local.notes?.length)&&confirm('Bu cihazda daha önce kaydedilmiş kelime/notlar var. Bunları hesabına aktarmak ister misin?')){S=local;cloudReady=true;await syncCloud()}
+ else{S={words:(cloudWords||[]).map(w=>({id:w.id,w:w.english,m:w.turkish,e:w.example_sentence||'',t:w.category||'',lvl:w.review_level||0,due:w.due_at?Date.parse(w.due_at):0,added:w.added_at?Date.parse(w.added_at):Date.now()})),notes:(cloudNotes||[]).map(n=>({id:n.id,t:n.title||'',b:n.body||'',c:Date.parse(n.created_at)||Date.now(),u:Date.parse(n.updated_at)||Date.now()}))};cloudReady=true;localStorage.setItem(KEY,JSON.stringify(S))}
+ tab='list';noteId=null;render();}
+async function initAuth(){load();const {data:{session}}=await sb.auth.getSession();if(session){try{await afterLogin()}catch(e){console.error(e);currentUser=null;cloudReady=false;render();toast('Bulut verileri yüklenemedi: '+e.message)}}else render();sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;cloudReady=false;activeListId=null;render()}})}
+initAuth();
 </script>
 <script>
 // PWA: uygulama kabuğunu çevrimdışı kullanım için saklar ve çevrimiçiyken güncel HTML'i alır.
