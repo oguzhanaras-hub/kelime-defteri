@@ -754,7 +754,11 @@ async function afterLogin(){const {data:{user},error:ue}=await sb.auth.getUser()
  if(!list){const {data:newList,error:ce}=await sb.from('word_lists').insert({owner_id:user.id,title:'Kelimelerim'}).select().single();if(ce)throw ce;list=newList}activeListId=list.id;
  const [{data:cloudWords,error:we},{data:cloudNotes,error:ne}]=await Promise.all([sb.from('words').select('*').eq('list_id',activeListId),sb.from('notes').select('*').eq('user_id',user.id)]);if(we)throw we;if(ne)throw ne;
  let local=null;try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){};
- if(!(cloudWords||[]).length&&!(cloudNotes||[]).length&&local&&(local.words?.length||local.notes?.length)&&confirm('Bu cihazda daha önce kaydedilmiş kelime/notlar var. Bunları hesabına aktarmak ister misin?')){S=normalizeData(local);cloudReady=true;await syncCloud()}
+ if(!(cloudWords||[]).length&&!(cloudNotes||[]).length&&local&&(local.words?.length||local.notes?.length)&&confirm('Bu cihazda daha önce kaydedilmiş kelime/notlar var. Bunları hesabına aktarmak ister misin?')){S=normalizeData(local);
+S.words.forEach(w=>w.id=uid());
+S.notes.forEach(n=>n.id=uid());
+cloudReady=true;
+await syncCloud();}
  else{S={words:(cloudWords||[]).map(w=>({id:w.id,w:w.english,m:w.turkish,e:w.example_sentence||'',p:w.pronunciation||'',t:w.category||'',lvl:w.review_level||0,due:w.due_at?Date.parse(w.due_at):0,added:w.added_at?Date.parse(w.added_at):Date.now()})),notes:(cloudNotes||[]).map(n=>{const d=decodeBody(n.body||'');return{id:n.id,t:n.title||'',b:d.b,ex:d.ex,c:Date.parse(n.created_at)||Date.now(),u:Date.parse(n.updated_at)||Date.now()}})};cloudReady=true;localStorage.setItem(KEY,JSON.stringify(S))}
  tab='list';noteId=null;render();}
 async function initAuth(){load();const {data:{session}}=await sb.auth.getSession();if(session){try{await afterLogin()}catch(e){console.error(e);currentUser=null;cloudReady=false;render();toast('Bulut verileri yüklenemedi: '+e.message)}}else render();sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;cloudReady=false;activeListId=null;render()}})}
