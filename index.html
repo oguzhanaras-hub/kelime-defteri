@@ -166,7 +166,7 @@ details.dt .inner{padding-bottom:12px}
 const SUPABASE_URL="https://gtjpxrkwbafsivfbjaui.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_JZNVaSoh_cIQwyCL0L2j-w_TcBViKVG";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-const APP_VERSION="1.4.1"; // her güncellemede bir artırılır
+const APP_VERSION="1.4.2"; // her güncellemede bir artırılır
 const KEY="kelime-defteri-v1", DAYS=[0,1,3,7,21], DAY=864e5;
 const SEED=[
  {w:"ubiquitous",m:"her yerde bulunan",e:"Smartphones have become ubiquitous.",t:"sıfat"},
@@ -236,7 +236,7 @@ const CATS=[
  ["deyim","Deyimler","deyim"]
 ];
 function vList(){
- return `<h1>Kelimelerim</h1>${bkBanner()}
+ return `<h1>Kelimelerim</h1>
  <div class="categories">${CATS.map(c=>`<button class="category ${category===c[0]?"on":""}" data-cat="${c[0]}">${c[1]}</button>`).join("")}</div>
  <input id="q" type="search" placeholder="Kelime veya anlam ara" value="${esc(q)}" autocomplete="off">
  <div id="items" style="margin-top:12px">${itemsHtml()}</div>`;
@@ -495,7 +495,7 @@ function vMore(){
  const un=currentUser?.user_metadata?.username||currentUser?.email||"";
  const ini=(un.trim().charAt(0)||"?").toLocaleUpperCase("tr");
  const lb=S.lastBackup?new Date(S.lastBackup).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"Henüz dosya yedeği alınmadı";
- return `<h1>Profil</h1>
+ return `<h1>Profil</h1>${bkBanner()}
  <div class="card prof"><div class="avatar">${esc(ini)}</div><div><div class="pname">${esc(un)}</div><div class="psub">Bulut hesabı</div></div></div>
  <div class="card"><div class="ctitle">Hesap bilgileri</div>
   <div class="kv"><span>Kullanıcı adı</span><b>${esc(un)}</b></div>
@@ -601,12 +601,12 @@ function vNotes(){
  if(noteId){const n=S.notes.find(x=>x.id===noteId);
   if(n)return `<div class="nbar"><button class="btn ghost sm" id="nback">← Notlar</button><button class="x" id="ndel" aria-label="Notu sil">${TRASH}</button></div>
  <input class="ntitle" id="ntitle" placeholder="Başlık" value="${esc(n.t)}" autocomplete="off">
- <div class="ntools"><button class="btn ghost sm" id="addtbl">▦ Tablo ekle</button><button class="btn ghost sm" id="adddrw">✎ Çizim ekle</button></div>
+ <div class="ntools"><button class="btn ghost sm" id="addtbl">▦ Tablo ekle</button><button class="btn ghost sm" id="adddrw">✎ Not içine çiz</button></div>
  <textarea class="nbody" id="nbody" placeholder="Notunu buraya yaz...">${esc(n.b)}</textarea>
- <div id="nextras"></div>`;
+ <div id="nextras" aria-label="Not içeriği: tablo ve çizim alanları"></div>`;
   noteId=null}
  const l=[...S.notes].sort((a,b)=>b.u-a.u);
- return `<h1>Defter</h1>${bkBanner()}<button class="btn" id="nnew">Yeni not</button>
+ return `<h1>Defter</h1><button class="btn" id="nnew">Yeni not</button>
  <div style="margin-top:14px">${l.length?l.map(n=>{
   const pv=n.t.trim()?n.b.trim():n.b.trim().split("\n").slice(1).join("\n").trim();
   const d=new Date(n.u).toLocaleDateString("tr-TR",{day:"numeric",month:"long"});
