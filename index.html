@@ -162,11 +162,12 @@ details.dt .inner{padding-bottom:12px}
   <button data-t="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>Profil</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const SUPABASE_URL="https://gtjpxrkwbafsivfbjaui.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_JZNVaSoh_cIQwyCL0L2j-w_TcBViKVG";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-const APP_VERSION="1.4.2"; // her güncellemede bir artırılır
+const APP_VERSION="1.4.3"; // her güncellemede bir artırılır
 const KEY="kelime-defteri-v1", DAYS=[0,1,3,7,21], DAY=864e5;
 const SEED=[
  {w:"ubiquitous",m:"her yerde bulunan",e:"Smartphones have become ubiquitous.",t:"sıfat"},
@@ -317,6 +318,25 @@ function vAdd(){return `<h1>Yeni kelime</h1>
  <label for="t">Tür (isteğe bağlı)</label>
  <select id="t"><option value="">Seçme</option><option>isim</option><option>fiil</option><option>sıfat</option><option>zarf</option><option>bağlaç</option><option>edat</option><option>zamir</option><option>ünlem</option><option>deyim</option></select>
  <div style="margin-top:18px"><button class="btn" id="save">Kelimeyi kaydet</button></div>`}
+document.addEventListener("click",async e=>{
+ if(e.target.id!=="importExcel")return;
+ const file=document.getElementById("excelWords")?.files?.[0],msg=document.getElementById("excelMsg");
+ if(!file){if(msg)msg.textContent="Önce Excel dosyasını seç.";return}
+ if(!window.XLSX){if(msg)msg.textContent="Excel okuyucu yüklenemedi. İnternet bağlantını kontrol et.";return}
+ const btn=e.target;btn.disabled=true;if(msg)msg.textContent="Dosya okunuyor…";
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false});
+  if(!rows.length)throw new Error("Dosyada veri bulunamadı.");
+  const key=v=>String(v||"").trim().toLowerCase();
+  const known=new Set(S.words.map(w=>key(w.w))),add=[];let invalid=0,dups=0;
+  const cat=v=>{const x=key(v);if(/noun|isim/.test(x))return "isim";if(/verb|fiil/.test(x))return "fiil";if(/adjective|adj|sıfat/.test(x))return "sıfat";if(/adverb|adv|zarf/.test(x))return "zarf";if(/pronoun|zamir/.test(x))return "zamir";if(/conjunction|bağlaç/.test(x))return "bağlaç";if(/preposition|edat/.test(x))return "edat";if(/interjection|ünlem/.test(x))return "ünlem";if(/phrase|idiom|deyim/.test(x))return "deyim";return String(v||"").trim()};
+  rows.slice(1).forEach(r=>{const t=String(r[0]||"").trim(),w=String(r[1]||"").trim(),m=String(r[2]||"").trim();if(!w||!m){invalid++;return}const k=key(w);if(known.has(k)){dups++;return}known.add(k);add.push({id:uid(),w,m,e:"",p:"",t:cat(t),lvl:0,due:0,added:Date.now()})});
+  if(!add.length){if(msg)msg.textContent=`Yeni kelime bulunamadı. ${dups} mevcut kelime atlandı, ${invalid} eksik satır var.`;return}
+  S.words.push(...add);save();if(msg)msg.textContent=`${add.length} kelime eklendi. ${dups} mevcut kelime atlandı, ${invalid} eksik satır geçildi. Bulut eşitlemesi başlatıldı.`;toast(`${add.length} kelime Excel’den eklendi`);
+ }catch(err){if(msg)msg.textContent="Dosya okunamadı: "+(err.message||"Excel biçimini kontrol et")}
+ finally{btn.disabled=false}
+});
+
 document.addEventListener("click",e=>{
  if(e.target.id!=="save")return;
  const w=v("w").trim(),m=v("m").trim();
@@ -497,6 +517,10 @@ function vMore(){
  const lb=S.lastBackup?new Date(S.lastBackup).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"Henüz dosya yedeği alınmadı";
  return `<h1>Profil</h1>${bkBanner()}
  <div class="card prof"><div class="avatar">${esc(ini)}</div><div><div class="pname">${esc(un)}</div><div class="psub">Bulut hesabı</div></div></div>
+ <div class="card"><div class="ctitle">Excel’den kelime yükle</div>
+  <p class="csub">Excel dosyasında 1. sütun tür/kategori, 2. sütun İngilizce, 3. sütun Türkçe anlam olmalı. İlk satır başlık kabul edilir. Dosyadaki yeni kelimeler eklenir; defterde olanlar atlanır.</p>
+  <label for="excelWords">Excel dosyası (.xlsx veya .xls)</label><input id="excelWords" type="file" accept=".xlsx,.xls">
+  <button class="btn" id="importExcel" style="margin-top:12px">Excel’i yükle</button><div class="msg" id="excelMsg"></div></div>
  <div class="card"><div class="ctitle">Hesap bilgileri</div>
   <div class="kv"><span>Kullanıcı adı</span><b>${esc(un)}</b></div>
   <div class="kv"><span>Hesap oluşturma</span><b>${fmtDate(currentUser?.created_at)}</b></div>
